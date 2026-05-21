@@ -1,5 +1,6 @@
 import { mount } from 'svelte';
 import App from './App.svelte';
+import '@mdi/font/css/materialdesignicons.min.css';
 import './styles/global.css';
 
 const target = document.getElementById('app');

@@ -256,8 +256,11 @@
 </script>
 
 <div class="app">
-  <header class="app-bar">
-    <div class="left">
+  <div class="viewport" bind:this={canvasHost as HTMLDivElement}>
+    <Canvas bind:this={canvasRef} />
+
+    <!-- 左上角：App 菜单 -->
+    <div class="app-menu-container">
       <AppMenu
         onNew={newWorkspace}
         onSave={saveWorkspace}
@@ -265,72 +268,77 @@
         onLoad={loadWorkspace}
         onLegacyImport={showLegacyImport}
       />
-      <div class="brand">
-        Vibe Atlas <small>v0.1.0</small>
-      </div>
-      <div class="ws-name" title={workspace.id ?? 'unsaved'}>
-        {workspace.name}
-        {#if workspace.saving}<span class="ws-badge">saving…</span>
-        {:else if workspace.dirty}<span class="ws-badge dirty">•</span>{/if}
-      </div>
-    </div>
-    <div class="actions">
-      <button class="primary" type="button" onclick={addTerminalAtCenter} title="新建终端 (Ctrl/Cmd+T)">
-        + Terminal
-      </button>
-      <button type="button" class:active={sshVisible} onclick={toggleSsh} title="SSH 主机">
-        SSH ({sshHosts.length})
-      </button>
-      <button type="button" onclick={toggleClipboard} title="切换剪贴板面板">
-        Clipboard ({clipboard.length})
-      </button>
-      <span class="hint">{windows.length} 终端 · {notes.length} 便签 · {Math.round(viewport.scale * 100)}%</span>
-    </div>
-  </header>
-
-  <main class="stage" bind:this={canvasHost as HTMLDivElement}>
-    <Canvas bind:this={canvasRef} />
-
-    <div class="overlay top-right">
-      <ToolHub {minimapVisible} onToggleMinimap={toggleMinimap} />
     </div>
 
-    {#if clipboardVisible}
-      <div class="overlay middle-right">
-        <ClipboardHub onHide={toggleClipboard} />
+    <!-- 左上角：品牌标识 -->
+    <div class="app-brand">
+      <span class="app-brand-name">Vibe Atlas</span>
+      <span class="app-brand-version">v0.1.0</span>
+    </div>
+
+    <!-- 空状态 -->
+    {#if windows.length === 0 && notes.length === 0}
+      <div class="empty-state">
+        <div class="empty-state-brand">Vibe Atlas</div>
+        <div class="empty-state-copy">
+          基于 Canvas 的多终端工作区管理工具 - Tauri 重构版
+        </div>
+        <div class="empty-state-meta">
+          原项目：
+          <a href="https://github.com/Soulter/vibe-atlas" target="_blank" rel="noreferrer">
+            https://github.com/Soulter/vibe-atlas
+          </a>
+        </div>
+        <div class="empty-state-shortcuts">
+          <span><kbd>Cmd</kbd><kbd>T</kbd> 新建终端</span>
+          <span><kbd>双击</kbd> 新建便签</span>
+          <span><kbd>Cmd</kbd><kbd>S</kbd> 保存工作区</span>
+        </div>
+        <div class="empty-state-actions">
+          <button type="button" onclick={addTerminalAtCenter}>打开终端</button>
+          <button type="button" onclick={() => { const c = canvasRef?.getCenterWorld() ?? { x: 200, y: 200 }; addNote(c.x - 110, c.y - 80); notifyChange(); }}>添加便签</button>
+        </div>
       </div>
     {/if}
 
-    {#if sshVisible}
-      <div class="overlay middle-right-2">
-        <SshPanel onConnect={onSshConnect} onHide={toggleSsh} />
-      </div>
-    {/if}
+    <!-- 底部左侧：Zoom Bar -->
+    <div class="zoom-bar">
+      <ZoomBar />
+    </div>
 
+    <!-- 右下角：小地图 -->
     {#if minimapVisible}
-      <div class="overlay bottom-right">
+      <div class="minimap-container">
         <Minimap viewportSize={viewSize} />
       </div>
     {/if}
 
-    <div class="overlay bottom-center">
-      <ZoomBar />
+    <!-- 右侧：Tool Hub -->
+    <div class="tool-hub">
+      <ToolHub
+        {minimapVisible}
+        onToggleMinimap={toggleMinimap}
+        {clipboardVisible}
+        onToggleClipboard={toggleClipboard}
+        {sshVisible}
+        onToggleSsh={toggleSsh}
+      />
     </div>
 
-    {#if windows.length === 0 && notes.length === 0}
-      <div class="empty">
-        <h2>M4 验收：工作区持久化</h2>
-        <ul>
-          <li><kbd>Ctrl/Cmd</kbd>+<kbd>T</kbd> · 新建终端</li>
-          <li><kbd>双击</kbd>空白 · 创建便签</li>
-          <li><kbd>Ctrl/Cmd</kbd>+<kbd>S</kbd> · 保存工作区 / <kbd>Shift</kbd>+<kbd>S</kbd> 另存为</li>
-          <li>左上角 ☰ · 工作区列表</li>
-          <li>剪贴板自动捕获 App 内复制</li>
-          <li>已保存的工作区：1.5s 防抖自动保存</li>
-        </ul>
+    <!-- 右侧：剪贴板面板 -->
+    {#if clipboardVisible}
+      <div class="clipboard-container">
+        <ClipboardHub onHide={toggleClipboard} />
       </div>
     {/if}
-  </main>
+
+    <!-- 右侧：SSH 面板 -->
+    {#if sshVisible}
+      <div class="ssh-container">
+        <SshPanel onConnect={onSshConnect} onHide={toggleSsh} />
+      </div>
+    {/if}
+  </div>
 
   {#if legacyImportVisible}
     <LegacyImport
@@ -344,108 +352,202 @@
 
 <style>
   .app {
-    display: flex;
-    flex-direction: column;
+    width: 100%;
     height: 100vh;
     overflow: hidden;
+    background: #151515;
   }
-  .app-bar {
-    height: 44px;
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 14px;
-    background: #181c24;
-    border-bottom: 1px solid #2a2f3a;
-    color: #e4e6eb;
-    font-size: 13px;
-  }
-  .left { display: flex; align-items: center; gap: 10px; }
-  .brand { font-weight: 600; }
-  .brand small { opacity: 0.55; font-weight: 400; margin-left: 6px; }
-  .ws-name {
-    padding: 2px 8px;
-    background: #11141a;
-    border-radius: 4px;
-    font-size: 12px;
-    opacity: 0.85;
-    max-width: 260px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .ws-badge {
-    margin-left: 4px;
-    font-size: 10px;
-    color: #f5d57a;
-  }
-  .ws-badge.dirty { font-size: 18px; line-height: 0; }
-  .actions { display: flex; align-items: center; gap: 8px; }
-  .hint { opacity: 0.5; font-size: 12px; font-variant-numeric: tabular-nums; }
-  button.primary {
-    background: #2472c8;
-    color: #fff;
-    border: none;
-    padding: 6px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 13px;
-  }
-  button.primary:hover { background: #3b8eea; }
-  .actions button:not(.primary) {
-    background: transparent;
-    color: #c5c7cd;
-    border: 1px solid #2a2f3a;
-    padding: 5px 10px;
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 12px;
-  }
-  .actions button:not(.primary):hover { background: #2a2f3a; color: #fff; }
 
-  .stage {
+  .viewport {
     position: relative;
-    flex: 1 1 auto;
-    min-height: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
   }
 
-  .overlay { position: absolute; z-index: 1000; }
-  .overlay.top-right { top: 12px; right: 12px; }
-  .overlay.bottom-right { bottom: 12px; right: 12px; }
-  .overlay.middle-right { top: 60px; right: 12px; }
-  .overlay.middle-right-2 { top: 60px; right: 308px; }
-  .overlay.bottom-center { bottom: 12px; left: 50%; transform: translateX(-50%); }
-
-  .actions button.active {
-    background: #2472c8 !important;
-    color: #fff !important;
-    border-color: transparent !important;
-  }
-
-  .empty {
+  /* 左上角：App 菜单 */
+  .app-menu-container {
     position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    color: #8a8f9c;
+    left: 14px;
+    top: 14px;
+    z-index: 24;
+  }
+
+  /* 左上角：品牌标识 */
+  .app-brand {
+    position: absolute;
+    left: 60px;
+    top: 14px;
+    z-index: 24;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 8px 10px;
+    background: rgba(20, 20, 20, 0.92);
+    border-radius: 8px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  }
+
+  .app-brand-name {
+    color: #f1f1f1;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  .app-brand-version {
+    color: #8f8f8f;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: uppercase;
+    font-family: ui-monospace, Consolas, monospace;
+  }
+
+  /* 空状态 */
+  .empty-state {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 2;
+    width: min(560px, calc(100vw - 120px));
+    transform: translate(-50%, -56%);
+    text-align: center;
     pointer-events: none;
   }
-  .empty h2 { color: #e4e6eb; font-size: 18px; margin: 0 0 12px; text-align: center; }
-  .empty ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    line-height: 1.9;
-    font-size: 13px;
+
+  .empty-state-brand {
+    color: rgba(255, 255, 255, 0.92);
+    font-size: clamp(42px, 6vw, 72px);
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 0.95;
   }
-  .empty li { display: flex; align-items: center; gap: 6px; }
-  .empty kbd {
-    background: #2a2f3a;
-    color: #e4e6eb;
-    padding: 1px 6px;
-    border-radius: 3px;
+
+  .empty-state-copy {
+    width: min(520px, 100%);
+    margin: 18px auto 0;
+    color: rgba(255, 255, 255, 0.46);
+    font-size: clamp(14px, 1.6vw, 18px);
+    line-height: 1.55;
+  }
+
+  .empty-state-meta {
+    margin-top: 14px;
+    color: rgba(255, 255, 255, 0.36);
+    font-size: 12px;
+    line-height: 1.5;
     font-family: ui-monospace, Consolas, monospace;
+  }
+
+  .empty-state-meta a {
+    color: rgba(255, 255, 255, 0.72);
+    text-decoration: none;
+    pointer-events: auto;
+  }
+
+  .empty-state-meta a:hover {
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  .empty-state-shortcuts {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .empty-state-shortcuts span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(255, 255, 255, 0.58);
+    font-size: 12px;
+    line-height: 1;
+  }
+
+  .empty-state-shortcuts kbd {
+    padding: 3px 6px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.88);
     font-size: 11px;
+    font-weight: 600;
+    font-family: ui-monospace, Consolas, monospace;
+  }
+
+  .empty-state-actions {
+    display: inline-flex;
+    gap: 10px;
+    margin-top: 22px;
+  }
+
+  .empty-state-actions button {
+    min-width: 136px;
+    height: 40px;
+    border: 0;
+    border-radius: 999px;
+    padding: 0 16px;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.88);
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0;
+    transition: background-color 120ms ease, transform 120ms ease;
+    pointer-events: auto;
+  }
+
+  .empty-state-actions button:hover {
+    background: rgba(255, 255, 255, 0.14);
+    transform: translateY(-1px);
+  }
+
+  .empty-state-actions button:active {
+    transform: translateY(0);
+  }
+
+  /* 底部左侧：Zoom Bar */
+  .zoom-bar {
+    position: absolute;
+    left: 14px;
+    bottom: 14px;
+    z-index: 24;
+  }
+
+  /* 右下角：小地图 */
+  .minimap-container {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    z-index: 6;
+  }
+
+  /* 右侧：Tool Hub */
+  .tool-hub {
+    position: absolute;
+    right: 14px;
+    top: 14px;
+    z-index: 24;
+  }
+
+  /* 右侧：剪贴板面板 */
+  .clipboard-container {
+    position: absolute;
+    right: 14px;
+    top: 60px;
+    z-index: 20;
+  }
+
+  /* 右侧：SSH 面板 */
+  .ssh-container {
+    position: absolute;
+    right: 308px;
+    top: 60px;
+    z-index: 20;
   }
 </style>
