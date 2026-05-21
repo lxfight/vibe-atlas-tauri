@@ -43,7 +43,7 @@
   import {
     TERM_DEFAULT_HEIGHT,
     TERM_DEFAULT_WIDTH,
-    ZOOM_STEP,
+    ZOOM_STEP_BUTTON,
   } from '$lib/constants';
   import { api } from '$lib/bridge';
   import { requestConfirm, requestTextInput } from '$lib/stores/dialog.svelte';
@@ -232,13 +232,13 @@
     }
     if (mod && (k === '=' || k === '+')) {
       e.preventDefault();
-      setScale(viewport.scale * ZOOM_STEP);
+      setScale(viewport.scale * ZOOM_STEP_BUTTON);
       notifyChange();
       return;
     }
     if (mod && k === '-') {
       e.preventDefault();
-      setScale(viewport.scale / ZOOM_STEP);
+      setScale(viewport.scale / ZOOM_STEP_BUTTON);
       notifyChange();
     }
   }

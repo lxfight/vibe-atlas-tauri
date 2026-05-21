@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { MAX_SCALE, MIN_SCALE, ZOOM_STEP } from '$lib/constants';
+  import { MAX_SCALE, MIN_SCALE, ZOOM_STEP_BUTTON } from '$lib/constants';
   import { setScale, viewport } from '$lib/stores/viewport.svelte';
 
   let percent = $derived(`${Math.round(viewport.scale * 100)}%`);
@@ -12,15 +12,15 @@
   ];
   let protipIndex = $state(0);
 
-  function zoomIn() { setScale(viewport.scale * ZOOM_STEP); }
-  function zoomOut() { setScale(viewport.scale / ZOOM_STEP); }
+  function zoomIn() { setScale(viewport.scale * ZOOM_STEP_BUTTON); }
+  function zoomOut() { setScale(viewport.scale / ZOOM_STEP_BUTTON); }
   function nextProtip() { protipIndex = (protipIndex + 1) % protips.length; }
 </script>
 
 <div class="zoom-bar">
-  <button type="button" onclick={zoomOut} disabled={viewport.scale <= MIN_SCALE + 0.001} title="缩小 10%">-</button>
+  <button type="button" onclick={zoomOut} disabled={viewport.scale <= MIN_SCALE + 0.001} title="缩小 15%">-</button>
   <div class="zoom-value">{percent}</div>
-  <button type="button" onclick={zoomIn} disabled={viewport.scale >= MAX_SCALE - 0.001} title="放大 10%">+</button>
+  <button type="button" onclick={zoomIn} disabled={viewport.scale >= MAX_SCALE - 0.001} title="放大 15%">+</button>
   <button class="zoom-protip" type="button" onclick={nextProtip} title="切换下一条提示">
     <span class="zoom-protip-label">Protip:</span>
     <span class="zoom-protip-text">{protips[protipIndex]}</span>

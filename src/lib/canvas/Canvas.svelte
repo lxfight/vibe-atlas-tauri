@@ -4,7 +4,7 @@
     BASE_GRID_SIZE,
     TERM_MIN_HEIGHT,
     TERM_MIN_WIDTH,
-    ZOOM_STEP,
+    ZOOM_STEP_WHEEL,
   } from '$lib/constants';
   import {
     setPan,
@@ -125,7 +125,7 @@
       return;
     }
     if (e.ctrlKey || e.metaKey) {
-      const factor = Math.pow(ZOOM_STEP, -e.deltaY / 100);
+      const factor = Math.pow(ZOOM_STEP_WHEEL, -e.deltaY / 100);
       const origin = viewPoint(e.clientX, e.clientY);
       setScale(viewport.scale * factor, origin);
       notifyChange();
