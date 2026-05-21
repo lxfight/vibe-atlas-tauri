@@ -50,6 +50,7 @@
   import InputDialog from '$lib/dialogs/InputDialog.svelte';
   import { sshHosts } from '$lib/stores/ssh.svelte';
   import LegacyImport from '$lib/panels/LegacyImport.svelte';
+  import pkg from '../package.json';
 
   let canvasHost: HTMLDivElement | undefined = $state();
   let canvasRef: Canvas | undefined = $state();
@@ -273,7 +274,7 @@
     <!-- 左上角：品牌标识 -->
     <div class="app-brand">
       <span class="app-brand-name">Vibe Atlas</span>
-      <span class="app-brand-version">v0.1.0</span>
+      <span class="app-brand-version">v{pkg.version}</span>
     </div>
 
     <!-- 空状态 -->

@@ -1,5 +1,5 @@
 /**
- * 画布上的窗口集合（M3 仅 terminal；M4 起 Note 走独立 notes store）。
+ * 画布上的窗口集合（终端窗口）。
  */
 import {
   TERM_DEFAULT_HEIGHT,
