@@ -328,7 +328,7 @@
 
     <!-- 右侧：剪贴板面板 -->
     {#if clipboardVisible}
-      <div class="clipboard-container">
+      <div class="clipboard-container" class:minimap-hidden={!minimapVisible}>
         <ClipboardHub onHide={toggleClipboard} />
       </div>
     {/if}
@@ -374,10 +374,10 @@
     z-index: 24;
   }
 
-  /* 左上角：品牌标识 */
+  /* 右上角：品牌标识 */
   .app-brand {
     position: absolute;
-    left: 60px;
+    right: 14px;
     top: 14px;
     z-index: 24;
     display: inline-flex;
@@ -528,11 +528,12 @@
     z-index: 6;
   }
 
-  /* 右侧：Tool Hub */
+  /* 顶部居中：Tool Hub */
   .tool-hub {
     position: absolute;
-    right: 14px;
+    left: 50%;
     top: 14px;
+    transform: translateX(-50%);
     z-index: 24;
   }
 
@@ -540,15 +541,20 @@
   .clipboard-container {
     position: absolute;
     right: 14px;
-    top: 60px;
-    z-index: 20;
+    bottom: 168px;
+    z-index: 19;
+  }
+
+  /* 当 minimap 隐藏时，剪贴板面板移到底部 */
+  .clipboard-container.minimap-hidden {
+    bottom: 14px;
   }
 
   /* 右侧：SSH 面板 */
   .ssh-container {
     position: absolute;
-    right: 308px;
-    top: 60px;
-    z-index: 20;
+    right: 14px;
+    top: 58px;
+    z-index: 21;
   }
 </style>

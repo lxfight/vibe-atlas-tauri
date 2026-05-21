@@ -51,7 +51,9 @@
 </script>
 
 <div class="app-menu">
-  <button class="menu-btn" type="button" onclick={toggle} title="工作区菜单">☰</button>
+  <button class="menu-btn" type="button" onclick={toggle} title="工作区菜单" aria-label="打开菜单">
+    <span class="mdi mdi-menu" aria-hidden="true"></span>
+  </button>
 
   {#if open}
     <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -107,17 +109,29 @@
 <style>
   .app-menu { position: relative; }
   .menu-btn {
-    background: rgba(20, 24, 32, 0.85);
-    border: 1px solid #2a2f3a;
-    color: #c5c7cd;
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 6px;
+    background: #262626;
+    color: #bdbdbd;
     cursor: pointer;
-    font-size: 16px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    font-size: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    transition: background-color 120ms ease, color 120ms ease;
   }
-  .menu-btn:hover { background: #2a2f3a; color: #fff; }
+  .menu-btn:hover {
+    background: #323232;
+    color: #f2f2f2;
+  }
+  .menu-btn.active,
+  .menu-btn:active {
+    background: #3a3a3a;
+    color: #f2f2f2;
+  }
 
   .backdrop {
     position: fixed;
@@ -176,27 +190,30 @@
 
   .actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }
   .actions button {
-    background: #2472c8;
+    background: #262626;
     border: none;
-    color: #fff;
+    color: #bdbdbd;
     padding: 6px 0;
     border-radius: 4px;
     cursor: pointer;
     font-size: 11px;
+    transition: background-color 120ms ease, color 120ms ease;
   }
-  .actions button:hover { background: #3b8eea; }
+  .actions button:hover { background: #323232; color: #ededed; }
+  .actions button:active { background: #3a3a3a; color: #f2f2f2; }
 
   .legacy-btn {
-    background: #2a2f3a;
-    border: 1px solid #3a3f4a;
-    color: #c5c7cd;
+    background: #262626;
+    border: 0;
+    color: #bdbdbd;
     padding: 6px 0;
     border-radius: 4px;
     cursor: pointer;
     font-size: 11px;
     text-align: center;
+    transition: background-color 120ms ease, color 120ms ease;
   }
-  .legacy-btn:hover { background: #3a3f4a; color: #fff; }
+  .legacy-btn:hover { background: #323232; color: #ededed; }
 
   .list {
     flex: 1 1 auto;
@@ -221,7 +238,7 @@
     font: inherit;
   }
   .item:hover { background: #2a2f3a; color: #fff; }
-  .item.active { background: #2472c8; color: #fff; }
+  .item.active { background: #3a3a3a; color: #f2f2f2; }
   .item .title {
     flex: 1;
     overflow: hidden;

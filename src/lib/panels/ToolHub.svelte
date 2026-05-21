@@ -74,8 +74,8 @@
 <style>
   .tool-hub {
     display: inline-flex;
-    flex-direction: column;
-    gap: 2px;
+    flex-direction: row;
+    gap: 4px;
     padding: 6px;
     background: rgba(20, 20, 20, 0.92);
     border-radius: 8px;
@@ -83,39 +83,43 @@
   }
 
   button {
-    width: 38px;
-    height: 38px;
+    width: 34px;
+    height: 34px;
     border: 0;
     border-radius: 6px;
-    background: transparent;
-    color: rgba(255, 255, 255, 0.62);
+    background: #262626;
+    color: #bdbdbd;
     cursor: pointer;
-    font-size: 20px;
+    font-size: 14px;
     line-height: 1;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: background-color 120ms ease, color 120ms ease;
+    transition: background-color 120ms ease, color 120ms ease, transform 120ms ease;
   }
 
+  button .mdi { font-size: 18px; line-height: 1; }
+
   button:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: rgba(255, 255, 255, 0.92);
+    background: #323232;
+    color: #ededed;
   }
 
   button.active {
-    background: rgba(59, 142, 234, 0.18);
-    color: #3b8eea;
+    background: #3a3a3a;
+    color: #f2f2f2;
   }
 
   button:active {
-    transform: scale(0.96);
+    transform: translateY(1px);
+    background: #3a3a3a;
   }
 
   .tool-hub-divider {
-    width: 100%;
-    height: 1px;
-    background: rgba(255, 255, 255, 0.08);
-    margin: 4px 0;
+    width: 1px;
+    height: 22px;
+    align-self: center;
+    margin: 0 3px;
+    background: rgba(255, 255, 255, 0.14);
   }
 </style>
