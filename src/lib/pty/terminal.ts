@@ -35,8 +35,10 @@ const terminalTheme: ITheme = {
   brightWhite: '#ffffff',
 };
 
+// 字体回退链：Windows 优先 Cascadia Mono / Consolas（确保命中系统已装的清晰字形），
+// 再回退至 macOS / Linux 常见等宽字体，避免因平台字体 miss 导致度量漂移。
 const FONT_FAMILY =
-  'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace';
+  '"Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, SFMono-Regular, Menlo, Monaco, "Liberation Mono", "Courier New", monospace';
 
 export interface AttachOptions {
   initialHistory?: string;
@@ -72,13 +74,28 @@ export async function attachTerminal(
   term.loadAddon(fit);
   term.open(host);
 
+  let webgl: WebglAddon | null = null;
   try {
-    const webgl = new WebglAddon();
-    webgl.onContextLoss(() => webgl.dispose());
+    webgl = new WebglAddon();
+    webgl.onContextLoss(() => webgl?.dispose());
     term.loadAddon(webgl);
   } catch (e) {
     console.warn('[terminal] WebGL renderer unavailable, falling back', e);
   }
+
+  // DPR 变化时（跨屏拖动 / 系统缩放调整）重建字符纹理图集，避免栅格化贴图被拉伸导致字体模糊。
+  let dprMql: MediaQueryList | null = null;
+  const onDprChange = () => {
+    try { webgl?.clearTextureAtlas(); } catch { /* noop */ }
+    try { fit.fit(); } catch { /* noop */ }
+    bindDprListener();
+  };
+  const bindDprListener = () => {
+    dprMql?.removeEventListener('change', onDprChange);
+    dprMql = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    dprMql.addEventListener('change', onDprChange);
+  };
+  bindDprListener();
 
   requestAnimationFrame(() => {
     try { fit.fit(); } catch { /* ignore */ }
@@ -138,6 +155,7 @@ export async function attachTerminal(
     dispose() {
       if (disposed) return;
       disposed = true;
+      dprMql?.removeEventListener('change', onDprChange);
       ro.disconnect();
       offData();
       offExit();

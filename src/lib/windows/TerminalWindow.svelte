@@ -330,6 +330,10 @@
     padding: 6px 4px 4px 6px;
     background: #1e1e1e;
     cursor: text;
+    /* 提升等宽字体在高 DPI / 缩放场景下的栅格化清晰度 */
+    text-rendering: geometricPrecision;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
   .term-body :global(.xterm) { height: 100%; }
   .term-body :global(.xterm-viewport) { background-color: transparent !important; }
