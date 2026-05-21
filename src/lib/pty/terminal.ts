@@ -1,0 +1,148 @@
+/**
+ * xterm 实例工厂 + PTY 数据双向桥接。
+ * - 支持 initialHistory：加载工作区时回放历史
+ * - 暴露 getHistory()：序列化时取累积的全部输出文本
+ */
+import { Terminal, type ITheme } from '@xterm/xterm';
+import { FitAddon } from '@xterm/addon-fit';
+import { WebglAddon } from '@xterm/addon-webgl';
+import '@xterm/xterm/css/xterm.css';
+
+import { api, events } from '$lib/bridge';
+import { getRecoverableTerminalHistory, trimHistory } from '$lib/utils/history';
+
+const terminalTheme: ITheme = {
+  background: '#1e1e1e',
+  foreground: '#ffffff',
+  cursor: '#aeafad',
+  cursorAccent: '#1e1e1e',
+  selectionBackground: '#264f78',
+  black: '#000000',
+  brightBlack: '#666666',
+  red: '#cd3131',
+  brightRed: '#f14c4c',
+  green: '#0dbc79',
+  brightGreen: '#23d18b',
+  yellow: '#e5e510',
+  brightYellow: '#f5f543',
+  blue: '#2472c8',
+  brightBlue: '#3b8eea',
+  magenta: '#bc3fbc',
+  brightMagenta: '#d670d6',
+  cyan: '#11a8cd',
+  brightCyan: '#29b8db',
+  white: '#ffffff',
+  brightWhite: '#ffffff',
+};
+
+const FONT_FAMILY =
+  'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace';
+
+export interface AttachOptions {
+  initialHistory?: string;
+  /** 收到 PTY 输出（已 stream-decode 的文本）时的回调，供 SSH 控制器识别 prompt */
+  onRawData?: (text: string) => void;
+}
+
+export interface TerminalSession {
+  id: string;
+  shell: string;
+  term: Terminal;
+  fit: FitAddon;
+  getHistory: () => string;
+  dispose: () => void;
+  onExit: (cb: (code: number) => void) => void;
+}
+
+export async function attachTerminal(
+  host: HTMLElement,
+  opts: AttachOptions = {},
+): Promise<TerminalSession> {
+  const term = new Terminal({
+    theme: terminalTheme,
+    fontFamily: FONT_FAMILY,
+    fontSize: 13,
+    cursorBlink: true,
+    allowProposedApi: true,
+    scrollback: 5000,
+    convertEol: false,
+  });
+
+  const fit = new FitAddon();
+  term.loadAddon(fit);
+  term.open(host);
+
+  try {
+    const webgl = new WebglAddon();
+    webgl.onContextLoss(() => webgl.dispose());
+    term.loadAddon(webgl);
+  } catch (e) {
+    console.warn('[terminal] WebGL renderer unavailable, falling back', e);
+  }
+
+  requestAnimationFrame(() => {
+    try { fit.fit(); } catch { /* ignore */ }
+  });
+
+  // 历史回放（如有）
+  let history = '';
+  if (opts.initialHistory) {
+    const recoverable = getRecoverableTerminalHistory(opts.initialHistory);
+    if (recoverable) {
+      term.write(recoverable);
+      history = recoverable;
+    }
+  }
+
+  const decoder = new TextDecoder('utf-8', { fatal: false });
+
+  const created = await api.terminalCreate({ cols: term.cols, rows: term.rows });
+  const id = created.id;
+
+  const exitListeners = new Set<(code: number) => void>();
+  let disposed = false;
+
+  const offData = await events.onTerminalData((e) => {
+    if (e.id !== id || disposed) return;
+    const bytes = new Uint8Array(e.data);
+    const text = decoder.decode(bytes, { stream: true });
+    history += text;
+    history = trimHistory(history);
+    if (opts.onRawData) opts.onRawData(text);
+    term.write(bytes);
+  });
+  const offExit = await events.onTerminalExit((e) => {
+    if (e.id !== id) return;
+    for (const cb of exitListeners) cb(e.exitCode);
+  });
+
+  term.onData((d) => {
+    api.terminalInput(id, d).catch((err) => console.warn('[terminal] input err', err));
+  });
+  term.onResize(({ cols, rows }) => {
+    api.terminalResize(id, cols, rows).catch(() => {});
+  });
+
+  const ro = new ResizeObserver(() => {
+    try { fit.fit(); } catch { /* ignore */ }
+  });
+  ro.observe(host);
+
+  return {
+    id,
+    shell: created.shell,
+    term,
+    fit,
+    getHistory: () => history,
+    onExit(cb) { exitListeners.add(cb); },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      ro.disconnect();
+      offData();
+      offExit();
+      api.terminalClose(id).catch(() => {});
+      term.dispose();
+    },
+  };
+}
