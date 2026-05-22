@@ -56,6 +56,8 @@ pub struct NoteData {
     pub top: f64,
     #[serde(default = "default_note_width")]
     pub width: f64,
+    #[serde(default = "default_note_height")]
+    pub height: f64,
     #[serde(default = "default_note_color")]
     pub color: String,
     #[serde(default = "default_note_font_size")]
@@ -66,6 +68,9 @@ pub struct NoteData {
 
 fn default_note_width() -> f64 {
     220.0
+}
+fn default_note_height() -> f64 {
+    140.0
 }
 fn default_note_color() -> String {
     "#ffffff".to_string()

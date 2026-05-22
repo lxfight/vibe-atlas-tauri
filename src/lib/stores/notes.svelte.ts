@@ -9,6 +9,7 @@ export interface NoteView {
   left: number;
   top: number;
   width: number;
+  height: number;
   color: string;
   fontSize: number;
   zIndex: number;
@@ -20,8 +21,11 @@ let seq = 0;
 let topZ = 5;
 
 export const DEFAULT_NOTE_WIDTH = 220;
+export const DEFAULT_NOTE_HEIGHT = 140;
 export const DEFAULT_NOTE_COLOR = '#ffffff';
 export const DEFAULT_NOTE_FONT_SIZE = 16;
+export const MIN_NOTE_WIDTH = 120;
+export const MIN_NOTE_HEIGHT = 80;
 
 export function addNote(left: number, top: number, init: Partial<NoteView> = {}): NoteView {
   const n: NoteView = {
@@ -29,7 +33,8 @@ export function addNote(left: number, top: number, init: Partial<NoteView> = {})
     left,
     top,
     text: init.text ?? '',
-    width: Math.max(120, init.width ?? DEFAULT_NOTE_WIDTH),
+    width: Math.max(MIN_NOTE_WIDTH, init.width ?? DEFAULT_NOTE_WIDTH),
+    height: Math.max(MIN_NOTE_HEIGHT, init.height ?? DEFAULT_NOTE_HEIGHT),
     color: init.color ?? DEFAULT_NOTE_COLOR,
     fontSize: Math.min(64, Math.max(12, init.fontSize ?? DEFAULT_NOTE_FONT_SIZE)),
     zIndex: init.zIndex ?? ++topZ,
@@ -51,9 +56,12 @@ export function moveNote(id: number, left: number, top: number) {
   }
 }
 
-export function resizeNoteWidth(id: number, width: number) {
+export function resizeNote(id: number, width: number, height: number) {
   const n = notes.find((x) => x.id === id);
-  if (n) n.width = Math.max(120, width);
+  if (n) {
+    n.width = Math.max(MIN_NOTE_WIDTH, width);
+    n.height = Math.max(MIN_NOTE_HEIGHT, height);
+  }
 }
 
 export function setNoteText(id: number, text: string) {
@@ -78,7 +86,8 @@ export function resetNotes(initial: NoteData[] = []) {
       left: n.left,
       top: n.top,
       text: n.text,
-      width: Math.max(120, n.width),
+      width: Math.max(MIN_NOTE_WIDTH, n.width),
+      height: Math.max(MIN_NOTE_HEIGHT, n.height || DEFAULT_NOTE_HEIGHT),
       color: n.color || DEFAULT_NOTE_COLOR,
       fontSize: Math.min(64, Math.max(12, n.fontSize || DEFAULT_NOTE_FONT_SIZE)),
       zIndex: n.zIndex || 5,
@@ -92,6 +101,7 @@ export function serializeNotes(): NoteData[] {
     left: n.left,
     top: n.top,
     width: n.width,
+    height: n.height,
     color: n.color,
     fontSize: n.fontSize,
     zIndex: n.zIndex,

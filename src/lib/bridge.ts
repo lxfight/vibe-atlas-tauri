@@ -60,6 +60,7 @@ export interface NoteData {
   left: number;
   top: number;
   width: number;
+  height: number;
   color: string;
   fontSize: number;
   zIndex: number;

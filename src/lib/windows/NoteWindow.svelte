@@ -2,8 +2,10 @@
   import {
     bringNoteToFront,
     moveNote,
-    resizeNoteWidth,
+    resizeNote,
     setNoteText,
+    MIN_NOTE_HEIGHT,
+    MIN_NOTE_WIDTH,
     type NoteView,
   } from '$lib/stores/notes.svelte';
   import { viewport } from '$lib/stores/viewport.svelte';
@@ -45,24 +47,29 @@
     notifyChange();
   }
 
-  // 宽度 resize（右下角）
-  let widthOrigin: { clientX: number; width: number } | null = null;
-  function onWidthPointerDown(e: PointerEvent) {
+  // 自由 resize（右下角）
+  let resizeOrigin: { clientX: number; clientY: number; width: number; height: number } | null = null;
+  function onResizePointerDown(e: PointerEvent) {
     if (e.button !== 0) return;
     bringNoteToFront(note.id);
-    widthOrigin = { clientX: e.clientX, width: note.width };
+    resizeOrigin = { clientX: e.clientX, clientY: e.clientY, width: note.width, height: note.height };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     e.preventDefault();
     e.stopPropagation();
   }
-  function onWidthPointerMove(e: PointerEvent) {
-    if (!widthOrigin) return;
-    const dx = (e.clientX - widthOrigin.clientX) / viewport.scale;
-    resizeNoteWidth(note.id, widthOrigin.width + dx);
+  function onResizePointerMove(e: PointerEvent) {
+    if (!resizeOrigin) return;
+    const dx = (e.clientX - resizeOrigin.clientX) / viewport.scale;
+    const dy = (e.clientY - resizeOrigin.clientY) / viewport.scale;
+    resizeNote(
+      note.id,
+      Math.max(MIN_NOTE_WIDTH, resizeOrigin.width + dx),
+      Math.max(MIN_NOTE_HEIGHT, resizeOrigin.height + dy),
+    );
   }
-  function onWidthPointerUp(e: PointerEvent) {
-    if (!widthOrigin) return;
-    widthOrigin = null;
+  function onResizePointerUp(e: PointerEvent) {
+    if (!resizeOrigin) return;
+    resizeOrigin = null;
     try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId); } catch { /* ignore */ }
     notifyChange();
   }
@@ -83,6 +90,7 @@
   style:left={`${note.left}px`}
   style:top={`${note.top}px`}
   style:width={`${note.width}px`}
+  style:height={`${note.height}px`}
   style:z-index={note.zIndex}
   style:background-color={note.color}
   onpointerdown={onClick}
@@ -105,17 +113,16 @@
     oninput={onTextInput}
     onblur={onTextBlur}
     placeholder="输入内容…"
-    rows="3"
   ></textarea>
 
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
-    class="width-handle"
-    title="拖动调整宽度"
-    onpointerdown={onWidthPointerDown}
-    onpointermove={onWidthPointerMove}
-    onpointerup={onWidthPointerUp}
-    onpointercancel={onWidthPointerUp}
+    class="resize-handle"
+    title="拖动调整大小"
+    onpointerdown={onResizePointerDown}
+    onpointermove={onResizePointerMove}
+    onpointerup={onResizePointerUp}
+    onpointercancel={onResizePointerUp}
   ></div>
 </div>
 
@@ -129,6 +136,7 @@
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
     overflow: hidden;
     min-width: 120px;
+    min-height: 80px;
   }
   .note-header {
     flex: 0 0 auto;
@@ -156,23 +164,26 @@
   .note-close:hover { background: rgba(0, 0, 0, 0.12); color: #000; }
   .note-text {
     flex: 1 1 auto;
-    min-height: 60px;
+    min-height: 0;
     border: none;
     background: transparent;
     color: inherit;
-    resize: vertical;
+    resize: none;
     padding: 8px 10px;
     font-family: inherit;
     outline: none;
   }
-  .width-handle {
+  .resize-handle {
     position: absolute;
     right: 0;
     bottom: 0;
-    width: 14px;
-    height: 14px;
-    cursor: ew-resize;
+    width: 16px;
+    height: 16px;
+    cursor: nwse-resize;
     touch-action: none;
     background: linear-gradient(135deg, transparent 50%, rgba(0,0,0,0.18) 50%, rgba(0,0,0,0.18) 70%, transparent 70%);
+  }
+  .resize-handle:hover {
+    background: linear-gradient(135deg, transparent 50%, rgba(0,0,0,0.32) 50%, rgba(0,0,0,0.32) 70%, transparent 70%);
   }
 </style>
