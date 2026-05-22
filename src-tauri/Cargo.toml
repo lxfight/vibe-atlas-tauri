@@ -2,7 +2,7 @@
 name = "vibe-atlas"
 version = "0.2.0"
 description = "Canvas workspace for orchestrating multiple terminals"
-authors = ["Soulter"]
+authors = ["Soulter", "lxfight"]
 edition = "2021"
 rust-version = "1.77"
 

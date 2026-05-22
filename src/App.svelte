@@ -283,13 +283,21 @@
       <div class="empty-state">
         <div class="empty-state-brand">Vibe Atlas</div>
         <div class="empty-state-copy">
-          基于 Canvas 的多终端工作区管理工具 - Tauri 重构版
+          基于画布的多终端工作区管理工具 - Tauri 重构版
         </div>
         <div class="empty-state-meta">
-          原项目：
-          <a href="https://github.com/Soulter/vibe-atlas" target="_blank" rel="noreferrer">
-            https://github.com/Soulter/vibe-atlas
-          </a>
+          <div>
+            本仓库：
+            <a href="https://github.com/lxfight/vibe-atlas-tauri" target="_blank" rel="noreferrer">
+              lxfight/vibe-atlas-tauri
+            </a>
+          </div>
+          <div>
+            原项目：
+            <a href="https://github.com/Soulter/vibe-atlas" target="_blank" rel="noreferrer">
+              Soulter/vibe-atlas
+            </a>
+          </div>
         </div>
         <div class="empty-state-shortcuts">
           <span><kbd>Cmd</kbd><kbd>T</kbd> 新建终端</span>
