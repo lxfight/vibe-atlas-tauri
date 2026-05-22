@@ -48,6 +48,7 @@
   import { api } from '$lib/bridge';
   import { requestConfirm, requestTextInput } from '$lib/stores/dialog.svelte';
   import InputDialog from '$lib/dialogs/InputDialog.svelte';
+  import ContextMenu from '$lib/dialogs/ContextMenu.svelte';
   import { sshHosts } from '$lib/stores/ssh.svelte';
   import LegacyImport from '$lib/panels/LegacyImport.svelte';
   import pkg from '../package.json';
@@ -349,6 +350,7 @@
   {/if}
 
   <InputDialog />
+  <ContextMenu />
 </div>
 
 <style>

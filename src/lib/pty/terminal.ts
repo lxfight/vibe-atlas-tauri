@@ -10,6 +10,7 @@ import '@xterm/xterm/css/xterm.css';
 
 import { api, events } from '$lib/bridge';
 import { getRecoverableTerminalHistory, trimHistory } from '$lib/utils/history';
+import { viewport } from '$lib/stores/viewport.svelte';
 
 const terminalTheme: ITheme = {
   background: '#1e1e1e',
@@ -73,6 +74,47 @@ export async function attachTerminal(
   const fit = new FitAddon();
   term.loadAddon(fit);
   term.open(host);
+
+  // 画布缩放（.world transform: scale）下，xterm 内部 cell 度量保持不变，
+  // 但 event.clientX/Y 与 getBoundingClientRect 都是已缩放的视觉坐标，
+  // 两者比例失配会导致鼠标选择列漂移。
+  // 解决：capture 阶段把鼠标事件的 clientX/Y 反向缩放到"未缩放视图"，
+  // 让 xterm 内部的列计算与字符视觉位置对齐；不动 cellWidth / cols / rows。
+  // 注意：xterm 在 mousedown 后把 mousemove/mouseup 挂到 document 上，
+  // 因此拖动期间必须在 document 上一同 patch，才能跟踪鼠标拖出 host 的情况。
+  const patchMouseEvent = (e: Event) => {
+    const scale = viewport.scale;
+    if (scale === 1) return;
+    const me = e as MouseEvent;
+    const base = (host.querySelector('.xterm-screen') as HTMLElement | null) ?? host;
+    const r = base.getBoundingClientRect();
+    const newX = r.left + (me.clientX - r.left) / scale;
+    const newY = r.top + (me.clientY - r.top) / scale;
+    try {
+      Object.defineProperty(me, 'clientX', { value: newX, configurable: true });
+      Object.defineProperty(me, 'clientY', { value: newY, configurable: true });
+      Object.defineProperty(me, 'pageX', { value: newX + window.scrollX, configurable: true });
+      Object.defineProperty(me, 'pageY', { value: newY + window.scrollY, configurable: true });
+    } catch { /* clientX 在部分实现下不可重定义，忽略 */ }
+  };
+  const patchOpts: AddEventListenerOptions = { capture: true };
+  let dragPatching = false;
+  const onDocMove = (e: Event) => { if (dragPatching) patchMouseEvent(e); };
+  const onDocUp = (e: Event) => {
+    if (!dragPatching) return;
+    patchMouseEvent(e);
+    dragPatching = false;
+  };
+  const onHostDown = (e: Event) => {
+    patchMouseEvent(e);
+    if (viewport.scale !== 1) dragPatching = true;
+  };
+  host.addEventListener('mousedown', onHostDown, patchOpts);
+  host.addEventListener('mousemove', patchMouseEvent, patchOpts);
+  host.addEventListener('mouseup', patchMouseEvent, patchOpts);
+  host.addEventListener('dblclick', patchMouseEvent, patchOpts);
+  document.addEventListener('mousemove', onDocMove, patchOpts);
+  document.addEventListener('mouseup', onDocUp, patchOpts);
 
   let webgl: WebglAddon | null = null;
   try {
@@ -156,6 +198,12 @@ export async function attachTerminal(
       if (disposed) return;
       disposed = true;
       dprMql?.removeEventListener('change', onDprChange);
+      host.removeEventListener('mousedown', onHostDown, patchOpts);
+      host.removeEventListener('mousemove', patchMouseEvent, patchOpts);
+      host.removeEventListener('mouseup', patchMouseEvent, patchOpts);
+      host.removeEventListener('dblclick', patchMouseEvent, patchOpts);
+      document.removeEventListener('mousemove', onDocMove, patchOpts);
+      document.removeEventListener('mouseup', onDocUp, patchOpts);
       ro.disconnect();
       offData();
       offExit();

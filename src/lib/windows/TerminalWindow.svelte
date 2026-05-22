@@ -15,6 +15,9 @@
   import { registerHistoryProvider, unregisterHistoryProvider } from '$lib/stores/serializers';
   import { notifyChange } from '$lib/stores/workspace.svelte';
   import { createSshController, type SshController } from '$lib/pty/ssh-controller';
+  import { requestContextMenu } from '$lib/stores/contextmenu.svelte';
+  import { recordClipboardText } from '$lib/stores/clipboard.svelte';
+  import { api } from '$lib/bridge';
 
   interface Props {
     window: WindowView;
@@ -154,6 +157,51 @@
 
   function onClick() { bringToFront(w.id); }
 
+  // ---- Context menu (复制 / 粘贴 / 全选 / 清屏) ----
+  async function copySelection() {
+    if (!session) return;
+    const text = session.term.getSelection();
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      recordClipboardText(text, session.shell || 'Terminal');
+      session.term.clearSelection();
+      notifyChange();
+    } catch (err) {
+      console.warn('[terminal] copy failed', err);
+    }
+  }
+
+  async function pasteFromClipboard() {
+    if (!session) return;
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text) return;
+      await api.terminalInput(session.id, text);
+    } catch (err) {
+      console.warn('[terminal] paste failed', err);
+    }
+  }
+
+  function onTermContextMenu(e: MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!session) return;
+    const hasSelection = session.term.hasSelection();
+    bringToFront(w.id);
+    requestContextMenu({
+      x: e.clientX,
+      y: e.clientY,
+      items: [
+        { label: '复制', shortcut: 'Ctrl+Shift+C', disabled: !hasSelection, onSelect: copySelection },
+        { label: '粘贴', shortcut: 'Ctrl+Shift+V', onSelect: pasteFromClipboard },
+        { type: 'separator' },
+        { label: '全选', onSelect: () => session?.term.selectAll() },
+        { label: '清屏', onSelect: () => session?.term.clear() },
+      ],
+    });
+  }
+
   // ---- Title edit ----
   function startTitleEdit(e: MouseEvent) {
     e.stopPropagation();
@@ -228,7 +276,8 @@
     </div>
   </header>
 
-  <div class="term-body" bind:this={body}></div>
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="term-body" bind:this={body} oncontextmenu={onTermContextMenu}></div>
 
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
